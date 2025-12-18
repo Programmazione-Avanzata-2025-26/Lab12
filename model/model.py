@@ -145,19 +145,22 @@ class Model:
         :param partial_edges: lista di archi già considerati nel cammino
         :param soglia: la soglia oltre la quale deve essere il peso di ogni arco
         """
-        n_last = partial_nodes[-1]  # Prende l'ultimo nodo inserito
+        # valuta SEMPRE il cammino corrente
+        if partial_edges:
+            cost = self._compute_weight_path(partial_edges)
+
+            # pruning
+            if cost >= self.best_cost:
+                return
+
+            # cammino valido come Dijkstra
+            if len(partial_edges) >= 2:
+                self.best_cost = cost
+                self.sol_best_edges = partial_edges[:]
+
+        n_last = partial_nodes[-1]
         neighs = self._get_admissible_neighbs(n_last, partial_nodes, soglia)
 
-        # caso terminale: nessun vicino ammissibile
-        if not neighs:
-            if partial_edges:
-                cost = self._compute_weight_path(partial_edges)
-                if cost < self.best_cost and len(partial_edges) >= 2:
-                    self.best_cost = cost
-                    self.sol_best_edges = partial_edges[:]
-            return
-
-        # esplora ogni vicino ammesso
         for v in neighs:
             edge_attr = self.G.get_edge_data(n_last, v)
             partial_nodes.append(v)
